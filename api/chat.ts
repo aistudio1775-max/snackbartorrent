@@ -9,9 +9,23 @@ export default async function handler(req: any, res: any) {
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body ?? {};
-  const message = body.message ?? body.prompt;
-  if (!message || typeof message !== 'string') {
-    return res.status(400).json({ error: 'Missing message' });
+
+  let contents = Array.isArray(body.contents) ? body.contents : null;
+  if (!contents && Array.isArray(body.messages)) {
+    contents = body.messages
+      .filter((m: any) => m && typeof m.content === 'string')
+      .map((m: any) => ({
+        role: m.role === 'assistant' || m.role === 'model' ? 'model' : 'user',
+        parts: [{ text: m.content }],
+      }));
+  }
+
+  const fallbackText = body.message ?? body.prompt ?? body.text ?? body.question;
+  if (!contents?.length) {
+    if (!fallbackText || typeof fallbackText !== 'string') {
+      return res.status(400).json({ error: 'Missing message', receivedKeys: Object.keys(body) });
+    }
+    contents = [{ parts: [{ text: fallbackText }] }];
   }
 
   try {
@@ -20,9 +34,7 @@ export default async function handler(req: any, res: any) {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: message }] }],
-        }),
+        body: JSON.stringify({ contents }),
       }
     );
 
