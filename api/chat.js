@@ -1,4 +1,4 @@
-export default async function handler(req: any, res: any) {
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -11,12 +11,12 @@ export default async function handler(req: any, res: any) {
   const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body ?? {};
   const locale = typeof body.locale === 'string' ? body.locale : 'ca';
 
-  let contents: any[] = [];
+  let contents = [];
   if (Array.isArray(body.contents) && body.contents.length) {
     contents = body.contents;
   } else if (Array.isArray(body.messages) && body.messages.length) {
     contents = body.messages
-      .map((m: any) => {
+      .map((m) => {
         const text = m?.text ?? m?.content ?? m?.parts?.[0]?.text;
         if (typeof text !== 'string' || !text.trim()) return null;
         return {
@@ -71,7 +71,7 @@ export default async function handler(req: any, res: any) {
       'No s’ha pogut generar resposta.';
 
     return res.status(200).json({ reply, text: reply });
-  } catch (err: any) {
+  } catch (err) {
     return res.status(500).json({ error: 'Gemini request failed', details: String(err) });
   }
 }
