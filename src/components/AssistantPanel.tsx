@@ -39,7 +39,10 @@ function renderSafeText(text: string): ReactNode {
     });
 
     const trimmed = line.trim();
-    const isBullet = trimmed.startsWith('- ') || trimmed.startsWith('• ');
+    const isBullet =
+      trimmed.startsWith('- ') ||
+      trimmed.startsWith('* ') ||
+      trimmed.startsWith('• ');
     return (
       <span
         key={lineIdx}
@@ -95,7 +98,7 @@ export function AssistantPanel({
     const assistantId = `m-${Date.now() + 1}`;
     const conversationForApi = [...messages, userMessage];
 
-    // Add user turn + empty assistant placeholder for live streaming
+    // Add user turn + empty assistant placeholder while waiting for response
     onMessagesChange([
       ...conversationForApi,
       { id: assistantId, role: 'model', text: '' },
@@ -124,48 +127,25 @@ export function AssistantPanel({
         throw new Error('ASSISTANT_UNAVAILABLE');
       }
 
-      if (!response.body) {
+      const data = (await response.json()) as {
+        reply?: string;
+        text?: string;
+        error?: string;
+      };
+
+      if (data.error) {
         throw new Error('ASSISTANT_UNAVAILABLE');
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let accumulated = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split('\n\n');
-        buffer = events.pop() ?? '';
-
-        for (const chunk of events) {
-          const line = chunk.trim();
-          if (!line.startsWith('data:')) continue;
-          const payload = line.slice(5).trim();
-          if (payload === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(payload) as { text?: string; error?: string };
-            if (parsed.error) throw new Error('ASSISTANT_UNAVAILABLE');
-            if (parsed.text) {
-              accumulated += parsed.text;
-              onMessagesChange([
-                ...conversationForApi,
-                { id: assistantId, role: 'model', text: accumulated },
-              ]);
-            }
-          } catch (err) {
-            if (err instanceof Error && err.message !== 'Unexpected end of JSON input') {
-              throw err;
-            }
-          }
-        }
-      }
-
-      if (!accumulated.trim()) {
+      const finalText = (data.reply ?? data.text ?? '').trim();
+      if (!finalText) {
         throw new Error('ASSISTANT_UNAVAILABLE');
       }
+
+      onMessagesChange([
+        ...conversationForApi,
+        { id: assistantId, role: 'model', text: finalText },
+      ]);
     } catch (err) {
       if ((err as { name?: string })?.name === 'AbortError') return;
       // Always show the friendly localized fallback — never raw technical/quota errors or links
@@ -294,7 +274,6 @@ export function AssistantPanel({
             </div>
           </div>
         )}
-
       </div>
 
       {/* Input Bar */}
