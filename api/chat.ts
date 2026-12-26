@@ -9,23 +9,37 @@ export default async function handler(req: any, res: any) {
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body ?? {};
+  const locale = typeof body.locale === 'string' ? body.locale : 'ca';
 
-  let contents = Array.isArray(body.contents) ? body.contents : null;
-  if (!contents && Array.isArray(body.messages)) {
+  let contents: any[] = [];
+  if (Array.isArray(body.contents) && body.contents.length) {
+    contents = body.contents;
+  } else if (Array.isArray(body.messages) && body.messages.length) {
     contents = body.messages
-      .filter((m: any) => m && typeof m.content === 'string')
-      .map((m: any) => ({
-        role: m.role === 'assistant' || m.role === 'model' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      }));
+      .map((m: any) => {
+        const text = m?.text ?? m?.content ?? m?.parts?.[0]?.text;
+        if (typeof text !== 'string' || !text.trim()) return null;
+        return {
+          role: m?.role === 'assistant' || m?.role === 'model' ? 'model' : 'user',
+          parts: [{ text }],
+        };
+      })
+      .filter(Boolean);
+  } else {
+    const raw =
+      body.message ?? body.prompt ?? body.text ?? body.question ?? body.input ?? '';
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (!text) {
+      return res.status(400).json({
+        error: 'Missing message',
+        receivedKeys: Object.keys(body),
+      });
+    }
+    contents = [{ parts: [{ text }] }];
   }
 
-  const fallbackText = body.message ?? body.prompt ?? body.text ?? body.question;
-  if (!contents?.length) {
-    if (!fallbackText || typeof fallbackText !== 'string') {
-      return res.status(400).json({ error: 'Missing message', receivedKeys: Object.keys(body) });
-    }
-    contents = [{ parts: [{ text: fallbackText }] }];
+  if (!contents.length) {
+    return res.status(400).json({ error: 'Missing message' });
   }
 
   try {
@@ -34,21 +48,30 @@ export default async function handler(req: any, res: any) {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents }),
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [
+              {
+                text: `Ets l'assistent virtual de Snack Bar Torrent a Amer. Respon sempre en l'idioma corresponent a locale="${locale}" (per defecte català), de forma clara i breu.`,
+              },
+            ],
+          },
+          contents,
+        }),
       }
     );
 
     const data = await response.json();
     if (!response.ok) {
-      return res.status(response.status).json({ error: data });
+      return res.status(response.status).json({ error: 'Gemini error', details: data });
     }
 
     const reply =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ??
-      'No se ha podido generar respuesta.';
+      'No s’ha pogut generar resposta.';
 
     return res.status(200).json({ reply, text: reply });
-  } catch {
-    return res.status(500).json({ error: 'Gemini request failed' });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Gemini request failed', details: String(err) });
   }
 }
