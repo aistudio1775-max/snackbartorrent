@@ -1,0 +1,8 @@
+{
+  "name": "Snack Bar Torrent",
+  "description": "Web oficial de Snack Bar Torrent a Amer, Girona. Des de 1968 oferint esmorzars, dinars, tapes, entrepans, plats combinats i espais",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
