@@ -65,10 +65,10 @@ const COLLAGE_PHOTOS = {
       fr: 'Tables de la salle près de l’ardoise du menu',
     },
     caption: {
-      ca: 'Taules i carta',
-      es: 'Mesas y carta',
-      en: 'Tables & menu',
-      fr: 'Tables et carte',
+      ca: 'Espais',
+      es: 'Espacios',
+      en: 'Spaces',
+      fr: 'Espaces',
     },
   },
   approach: {
