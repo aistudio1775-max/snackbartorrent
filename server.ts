@@ -164,10 +164,10 @@ async function startServer() {
     const localeKey = rawLocale in LOCALE_NAMES ? rawLocale : 'ca';
 
     const UNAVAILABLE_MESSAGES: Record<string, string> = {
-      ca: "En aquest moment l'assistent no està disponible. Si tens qualsevol dubte o vols reservar, truca'ns al 972 43 00 73 o escriu-nos a lluiscornet@hotmail.com.",
-      es: 'En este momento el asistente no está disponible. Si tienes cualquier duda o quieres reservar, llámanos al 972 43 00 73 o escríbenos a lluiscornet@hotmail.com.',
-      en: 'The assistant is currently unavailable. If you have any questions or would like to book, call us at 972 43 00 73 or email lluiscornet@hotmail.com.',
-      fr: "L'assistant n'est pas disponible pour le moment. Pour toute question ou réservation, appelez-nous au 972 43 00 73 ou écrivez-nous à lluiscornet@hotmail.com.",
+      ca: "En aquest moment l'assistent no està disponible, torna a provar demà. Si tens qualsevol dubte o vols reservar, truca'ns al 972 43 00 73 o escriu-nos a lluiscornet@hotmail.com.",
+      es: 'En este momento el asistente no está disponible, vuelve a probar mañana. Si tienes cualquier duda o quieres reservar, llámanos al 972 43 00 73 o escríbenos a lluiscornet@hotmail.com.',
+      en: 'The assistant is currently unavailable, please try again tomorrow. If you have any questions or would like to book, call us at 972 43 00 73 or email lluiscornet@hotmail.com.',
+      fr: "L'assistant n'est pas disponible pour le moment, réessayez demain. Pour toute question ou réservation, appelez-nous au 972 43 00 73 ou écrivez-nous à lluiscornet@hotmail.com.",
     };
 
     const QUOTA_MESSAGES: Record<string, string> = {

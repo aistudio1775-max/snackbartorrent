@@ -373,7 +373,7 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
       welcome:
         'Hola! Sóc l’assistent de Snack Bar Torrent. Et puc recomanar plats i vins de la nostra carta, resoldre dubtes d’ingredients o al·lèrgens, informar-te de l’horari exacte o proposar-te un pla a Amer.',
       errorGeneric:
-        "En aquest moment l'assistent no està disponible. Si tens qualsevol dubte o vols reservar, truca'ns al 972 43 00 73 o escriu-nos a lluiscornet@hotmail.com.",
+        "En aquest moment l'assistent no està disponible, torna a provar demà. Si tens qualsevol dubte o vols reservar, truca'ns al 972 43 00 73 o escriu-nos a lluiscornet@hotmail.com.",
       errorQuotaDaily:
         "No es poden enviar més missatges avui perquè s'ha arribat al límit diari de consultes. Torna-ho a provar demà. Si tens qualsevol dubte o vols reservar, truca'ns al 972 43 00 73 o escriu-nos a lluiscornet@hotmail.com.",
       quotaPlaceholder: 'Límit diari assolit · Torna demà',
@@ -589,7 +589,7 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
       welcome:
         '¡Hola! Soy el asistente de Snack Bar Torrent. Puedo recomendarte platos y vinos de la carta, resolver dudas sobre ingredientes o alérgenos, darte el horario exacto o sugerirte qué ver en Amer.',
       errorGeneric:
-        'En este momento el asistente no está disponible. Si tienes cualquier duda o quieres reservar, llámanos al 972 43 00 73 o escríbenos a lluiscornet@hotmail.com.',
+        'En este momento el asistente no está disponible, vuelve a probar mañana. Si tienes cualquier duda o quieres reservar, llámanos al 972 43 00 73 o escríbenos a lluiscornet@hotmail.com.',
       errorQuotaDaily:
         'Hoy no se pueden enviar más mensajes porque se ha alcanzado el límite diario de consultas. Vuelve a intentarlo mañana. Si tienes cualquier duda o quieres reservar, llámanos al 972 43 00 73 o escríbenos a lluiscornet@hotmail.com.',
       quotaPlaceholder: 'Límite diario alcanzado · Vuelve mañana',
@@ -805,7 +805,7 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
       welcome:
         'Hello! I am the Snack Bar Torrent assistant. I can recommend dishes and wines from our menu, answer ingredient or allergen questions, share exact opening hours, or suggest things to do in Amer.',
       errorGeneric:
-        'The assistant is currently unavailable. If you have any questions or would like to book, call us at 972 43 00 73 or email lluiscornet@hotmail.com.',
+        'The assistant is currently unavailable, please try again tomorrow. If you have any questions or would like to book, call us at 972 43 00 73 or email lluiscornet@hotmail.com.',
       errorQuotaDaily:
         'No more messages can be sent today because the daily question limit has been reached. Please come back tomorrow. If you have any questions or would like to book, call us at 972 43 00 73 or email lluiscornet@hotmail.com.',
       quotaPlaceholder: 'Daily limit reached · Come back tomorrow',
@@ -1021,7 +1021,7 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
       welcome:
         'Bonjour ! Je suis l’assistant du Snack Bar Torrent. Je peux vous recommander des plats et des vins, répondre sur les ingrédients ou allergènes, vous donner les horaires exacts ou vous conseiller sur Amer.',
       errorGeneric:
-        "L'assistant n'est pas disponible pour le moment. Pour toute question ou réservation, appelez-nous au 972 43 00 73 ou écrivez-nous à lluiscornet@hotmail.com.",
+        "L'assistant n'est pas disponible pour le moment, réessayez demain. Pour toute question ou réservation, appelez-nous au 972 43 00 73 ou écrivez-nous à lluiscornet@hotmail.com.",
       errorQuotaDaily:
         "Il n'est plus possible d'envoyer de messages aujourd'hui car la limite quotidienne de questions a été atteinte. Revenez demain. Pour toute question ou réservation, appelez-nous au 972 43 00 73 ou écrivez-nous à lluiscornet@hotmail.com.",
       quotaPlaceholder: 'Limite quotidienne atteinte · Revenez demain',
