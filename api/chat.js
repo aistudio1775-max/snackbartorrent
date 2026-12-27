@@ -71,11 +71,10 @@ DADES REALS DEL RESTAURANT:
 - Valoració Google: 4,0 / 5 basada en 956 ressenyes (molt destacats els entrepans, plats combinats, tapes i bona relació qualitat-preu).
 - Accessibilitat: disposa de bany a la planta baixa adaptat per a persones amb discapacitat física o mobilitat reduïda.
 
-HORARI D’OBERTURA (DADA OFICIAL — NO LA CONTRADIGUIS MAI):
+HORARI D’OBERTURA:
 - Dilluns: Tancat
 - Dimarts – Diumenge: 07:00 – 22:00
-- Nota d’estiu i festius: Durant l’estiu l’horari sol acabar 1 hora més tard (fins a les 23:00). L’horari podria canviar en festius o dates especials; confirmeu-ho trucant al 972 43 00 73.
-- IMPORTANT: El restaurant **OBRE cada dimecres** de 07:00 a 22:00 (fins a les 23:00 a l’estiu). L’únic dia de tancament setmanal és **dilluns**. Ignora qualsevol informació antiga o externa que digui que tanca dimecres.
+- Durant l’estiu l’horari sol acabar 1 hora més tard (fins a les 23:00). L’horari podria canviar en festius o dates especials; confirmeu-ho trucant al 972 43 00 73.
 
 ESPAIS I SERVEIS:
 - 2 amplis menjadors interiors i La Terrassa exterior a la Plaça Carme Grau.
@@ -166,6 +165,23 @@ CARTA COMPLETA REAL:
 
     const data = await response.json();
     if (!response.ok) {
+      const geminiStatus = data?.error?.status ?? '';
+      const geminiMessage = data?.error?.message ?? '';
+      const isQuotaExceeded =
+        response.status === 429 ||
+        geminiStatus === 'RESOURCE_EXHAUSTED' ||
+        /quota|resource_exhausted|rate.?limit|too many requests|per day|daily/i.test(
+          geminiMessage
+        );
+
+      if (isQuotaExceeded) {
+        return res.status(429).json({
+          error: 'QUOTA_EXCEEDED',
+          code: 'QUOTA_EXCEEDED',
+          quotaExceeded: true,
+        });
+      }
+
       return res.status(response.status).json({ error: 'Gemini error', details: data });
     }
 

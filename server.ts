@@ -39,11 +39,10 @@ DADES REALS DEL RESTAURANT:
 - Valoració Google: 4,0 / 5 basada en 956 ressenyes (molt destacats els entrepans, plats combinats, tapes i bona relació qualitat-preu).
 - Accessibilitat: disposa de bany a la planta baixa adaptat per a persones amb discapacitat física o mobilitat reduïda.
 
-HORARI D’OBERTURA (DADA OFICIAL — NO LA CONTRADIGUIS MAI):
+HORARI D’OBERTURA:
 - Dilluns: Tancat
 - Dimarts – Diumenge: 07:00 – 22:00
-- Nota d’estiu i festius: Durant l’estiu l’horari sol acabar 1 hora més tard (fins a les 23:00). L’horari podria canviar en festius o dates especials; confirmeu-ho trucant al 972 43 00 73.
-- IMPORTANT: El restaurant **OBRE cada dimecres** de 07:00 a 22:00 (fins a les 23:00 a l’estiu). L’únic dia de tancament setmanal és **dilluns**. Ignora qualsevol informació antiga o externa que digui que tanca dimecres.
+- Durant l’estiu l’horari sol acabar 1 hora més tard (fins a les 23:00). L’horari podria canviar en festius o dates especials; confirmeu-ho trucant al 972 43 00 73.
 
 ESPAIS I SERVEIS:
 - 2 amplis menjadors interiors i La Terrassa exterior a la Plaça Carme Grau.
@@ -171,6 +170,13 @@ async function startServer() {
       fr: "L'assistant n'est pas disponible pour le moment. Pour toute question ou réservation, appelez-nous au 972 43 00 73 ou écrivez-nous à lluiscornet@hotmail.com.",
     };
 
+    const QUOTA_MESSAGES: Record<string, string> = {
+      ca: "No es poden enviar més missatges avui perquè s'ha arribat al límit diari de consultes. Torna-ho a provar demà. Si tens qualsevol dubte o vols reservar, truca'ns al 972 43 00 73 o escriu-nos a lluiscornet@hotmail.com.",
+      es: 'Hoy no se pueden enviar más mensajes porque se ha alcanzado el límite diario de consultas. Vuelve a intentarlo mañana. Si tienes cualquier duda o quieres reservar, llámanos al 972 43 00 73 o escríbenos a lluiscornet@hotmail.com.',
+      en: 'No more messages can be sent today because the daily question limit has been reached. Please come back tomorrow. If you have any questions or would like to book, call us at 972 43 00 73 or email lluiscornet@hotmail.com.',
+      fr: "Il n'est plus possible d'envoyer de messages aujourd'hui car la limite quotidienne de questions a été atteinte. Revenez demain. Pour toute question ou réservation, appelez-nous au 972 43 00 73 ou écrivez-nous à lluiscornet@hotmail.com.",
+    };
+
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
         error: UNAVAILABLE_MESSAGES[localeKey],
@@ -227,19 +233,42 @@ async function startServer() {
       res.write('data: [DONE]\n\n');
       res.end();
     } catch (error) {
-      const rawStatus = (error as { status?: number })?.status;
-      const status =
-        typeof rawStatus === 'number' && rawStatus >= 400 && rawStatus < 600
+      const errObj = error as { status?: number; code?: string; message?: string };
+      const rawStatus = errObj?.status;
+      const errMessage = typeof errObj?.message === 'string' ? errObj.message : '';
+      const isQuotaExceeded =
+        rawStatus === 429 ||
+        errObj?.code === 'RESOURCE_EXHAUSTED' ||
+        /quota|resource_exhausted|rate.?limit|too many requests|per day|daily|\b429\b/i.test(
+          errMessage,
+        );
+      const status = isQuotaExceeded
+        ? 429
+        : typeof rawStatus === 'number' && rawStatus >= 400 && rawStatus < 600
           ? rawStatus
           : 503;
-      const safeError = UNAVAILABLE_MESSAGES[localeKey];
+      const safeError = isQuotaExceeded
+        ? QUOTA_MESSAGES[localeKey]
+        : UNAVAILABLE_MESSAGES[localeKey];
       console.error('Assistant API error:', status);
 
       if (res.headersSent) {
-        res.write(`data: ${JSON.stringify({ error: safeError, unavailable: true })}\n\n`);
+        res.write(
+          `data: ${JSON.stringify({
+            error: safeError,
+            unavailable: !isQuotaExceeded,
+            quotaExceeded: isQuotaExceeded,
+            code: isQuotaExceeded ? 'QUOTA_EXCEEDED' : undefined,
+          })}\n\n`,
+        );
         res.end();
       } else {
-        res.status(status).json({ error: safeError, unavailable: true });
+        res.status(status).json({
+          error: safeError,
+          unavailable: !isQuotaExceeded,
+          quotaExceeded: isQuotaExceeded,
+          code: isQuotaExceeded ? 'QUOTA_EXCEEDED' : undefined,
+        });
       }
     }
   });

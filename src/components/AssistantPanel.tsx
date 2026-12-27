@@ -65,7 +65,7 @@ export function AssistantPanel({
 }: AssistantPanelProps) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<'UNAVAILABLE' | 'QUOTA' | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -84,7 +84,7 @@ export function AssistantPanel({
 
   const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim();
-    if (!trimmed || loading) return;
+    if (!trimmed || loading || errorMsg === 'QUOTA') return;
 
     setErrorMsg(null);
     setInput('');
@@ -124,17 +124,39 @@ export function AssistantPanel({
       });
 
       if (!response.ok) {
-        throw new Error('ASSISTANT_UNAVAILABLE');
+        type ErrorPayload = {
+          code?: string;
+          quotaExceeded?: boolean;
+          details?: { error?: { status?: string; message?: string } };
+        };
+        const errorPayload = (await response.json().catch(() => null)) as ErrorPayload | null;
+
+        const isQuota =
+          response.status === 429 ||
+          errorPayload?.quotaExceeded === true ||
+          errorPayload?.code === 'QUOTA_EXCEEDED' ||
+          errorPayload?.details?.error?.status === 'RESOURCE_EXHAUSTED' ||
+          /quota|resource_exhausted|rate.?limit|too many requests|per day|daily/i.test(
+            errorPayload?.details?.error?.message ?? '',
+          );
+
+        throw new Error(isQuota ? 'QUOTA_EXCEEDED' : 'ASSISTANT_UNAVAILABLE');
       }
 
       const data = (await response.json()) as {
         reply?: string;
         text?: string;
         error?: string;
+        code?: string;
+        quotaExceeded?: boolean;
       };
 
       if (data.error) {
-        throw new Error('ASSISTANT_UNAVAILABLE');
+        throw new Error(
+          data.quotaExceeded || data.code === 'QUOTA_EXCEEDED'
+            ? 'QUOTA_EXCEEDED'
+            : 'ASSISTANT_UNAVAILABLE',
+        );
       }
 
       const finalText = (data.reply ?? data.text ?? '').trim();
@@ -148,8 +170,9 @@ export function AssistantPanel({
       ]);
     } catch (err) {
       if ((err as { name?: string })?.name === 'AbortError') return;
-      // Always show the friendly localized fallback — never raw technical/quota errors or links
-      setErrorMsg('UNAVAILABLE');
+      // Show friendly localized message (daily quota limit vs temporary unavailability)
+      const isQuotaError = err instanceof Error && err.message === 'QUOTA_EXCEEDED';
+      setErrorMsg(isQuotaError ? 'QUOTA' : 'UNAVAILABLE');
       onMessagesChange(conversationForApi);
     } finally {
       setLoading(false);
@@ -259,7 +282,9 @@ export function AssistantPanel({
               role="status"
               className="max-w-[92%] overflow-hidden break-words border border-neutral-200 bg-white px-4 py-3.5 text-[15px] leading-relaxed text-[#181818] sm:max-w-[85%]"
             >
-              <p>{t.assistant.errorGeneric}</p>
+              <p>
+                {errorMsg === 'QUOTA' ? t.assistant.errorQuotaDaily : t.assistant.errorGeneric}
+              </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <a
                   href={RESTAURANT_CONFIG.phoneHref}
@@ -285,14 +310,19 @@ export function AssistantPanel({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={t.assistant.placeholder}
-          aria-label={t.assistant.placeholder}
+          disabled={errorMsg === 'QUOTA'}
+          placeholder={
+            errorMsg === 'QUOTA' ? t.assistant.quotaPlaceholder : t.assistant.placeholder
+          }
+          aria-label={
+            errorMsg === 'QUOTA' ? t.assistant.quotaPlaceholder : t.assistant.placeholder
+          }
           maxLength={2000}
-          className="min-h-[48px] min-w-0 flex-1 border border-neutral-300 bg-white px-4 text-[15px] text-[#111111] placeholder:text-neutral-500 focus:border-[#181818] focus:outline-none"
+          className="min-h-[48px] min-w-0 flex-1 border border-neutral-300 bg-white px-4 text-[15px] text-[#111111] placeholder:text-neutral-500 focus:border-[#181818] focus:outline-none disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500"
         />
         <button
           type="submit"
-          disabled={loading || !input.trim()}
+          disabled={loading || errorMsg === 'QUOTA' || !input.trim()}
           aria-label={t.assistant.sendButton}
           className="inline-flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center gap-2 bg-[#181818] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
         >
